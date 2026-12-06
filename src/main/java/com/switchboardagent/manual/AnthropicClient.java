@@ -4,7 +4,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 import tools.jackson.databind.json.JsonMapper;
 
 @Slf4j
@@ -31,12 +33,21 @@ public class AnthropicClient {
     public String createMessage(String requestJson) {
         log.info("LLM request:\n{}", prettyPrint(requestJson));
 
-        String responseJson = restClient.post()
-                .uri("/v1/messages")
-                .contentType(MediaType.APPLICATION_JSON)
-                .body(requestJson)
-                .retrieve()
-                .body(String.class);
+        String responseJson;
+        try {
+            responseJson = restClient.post()
+                    .uri("/v1/messages")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(requestJson)
+                    .retrieve()
+                    .body(String.class);
+        } catch (RestClientResponseException e) {
+            log.error("LLM call failed with status {}:\n{}", e.getStatusCode(), e.getResponseBodyAsString());
+            throw new LlmCallException("LLM provider returned " + e.getStatusCode().value(), e);
+        } catch (ResourceAccessException e) {
+            log.error("LLM call failed: {}", e.getMessage());
+            throw new LlmCallException("LLM provider unreachable", e);
+        }
 
         log.info("LLM response:\n{}", prettyPrint(responseJson));
         return responseJson;
