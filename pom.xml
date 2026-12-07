@@ -8,24 +8,11 @@
         <version>4.2.0</version>
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
-    <groupId>com</groupId>
+    <groupId>com.switchboardagent</groupId>
     <artifactId>switchboard-agent</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>switchboard-agent</name>
-    <description>switchboard-agent</description>
-    <url/>
-    <licenses>
-        <license/>
-    </licenses>
-    <developers>
-        <developer/>
-    </developers>
-    <scm>
-        <connection/>
-        <developerConnection/>
-        <tag/>
-        <url/>
-    </scm>
+    <description>Order-support agent with tool calling, built by hand and with Spring AI</description>
     <properties>
         <java.version>25</java.version>
     </properties>
