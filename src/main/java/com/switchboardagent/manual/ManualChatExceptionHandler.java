@@ -12,4 +12,9 @@ public class ManualChatExceptionHandler {
     public ProblemDetail handleLlmCallFailure(LlmCallException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_GATEWAY, e.getMessage());
     }
+
+    @ExceptionHandler(AgentLoopLimitException.class)
+    public ProblemDetail handleLoopLimit(AgentLoopLimitException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+    }
 }

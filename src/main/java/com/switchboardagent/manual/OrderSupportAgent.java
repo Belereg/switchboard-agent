@@ -71,7 +71,7 @@ public class OrderSupportAgent {
                     .set("content", toolResults);
         }
 
-        throw new IllegalStateException("Agent did not finish within " + MAX_ITERATIONS + " iterations");
+        throw new AgentLoopLimitException(MAX_ITERATIONS);
     }
 
     ObjectNode runTool(JsonNode toolUse) {

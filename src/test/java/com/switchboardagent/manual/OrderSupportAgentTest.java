@@ -55,7 +55,7 @@ class OrderSupportAgentTest {
         when(anthropicClient.createMessage(anyString())).thenReturn(TOOL_USE_RESPONSE);
 
         assertThatThrownBy(() -> agent.chat("Where is order 1042?"))
-                .isInstanceOf(IllegalStateException.class)
+                .isInstanceOf(AgentLoopLimitException.class)
                 .hasMessageContaining("did not finish");
 
         verify(anthropicClient, times(OrderSupportAgent.MAX_ITERATIONS)).createMessage(anyString());
