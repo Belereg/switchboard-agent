@@ -52,7 +52,11 @@ public class OrderSupportAgent {
 
             String stopReason = response.path("stop_reason").asString();
             if (!"tool_use".equals(stopReason)) {
-                log.info("Agent finished after {} iteration(s), stop_reason={}", iteration, stopReason);
+                if ("end_turn".equals(stopReason)) {
+                    log.info("Agent finished after {} iteration(s)", iteration);
+                } else {
+                    log.warn("Agent stopped after {} iteration(s) with unexpected stop_reason={}", iteration, stopReason);
+                }
                 return extractText(content);
             }
 
