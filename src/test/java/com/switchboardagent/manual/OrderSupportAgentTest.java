@@ -1,5 +1,6 @@
 package com.switchboardagent.manual;
 
+import com.switchboardagent.common.OrderService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -42,7 +43,7 @@ class OrderSupportAgentTest {
     @BeforeEach
     void setUp() {
         anthropicClient = mock(AnthropicClient.class);
-        agent = new OrderSupportAgent(anthropicClient, new OrderStatusTool(), jsonMapper, "test-model");
+        agent = new OrderSupportAgent(anthropicClient, new OrderService(), jsonMapper, "test-model");
     }
 
     @Test

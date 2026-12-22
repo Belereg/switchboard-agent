@@ -1,4 +1,4 @@
-package com.switchboardagent.manual;
+package com.switchboardagent.common;
 
 public record ChatResponse(String answer) {
 }

@@ -1,5 +1,7 @@
 package com.switchboardagent.manual;
 
+import com.switchboardagent.common.ChatRequest;
+import com.switchboardagent.common.ChatResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;

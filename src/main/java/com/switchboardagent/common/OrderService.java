@@ -1,13 +1,11 @@
-package com.switchboardagent.manual;
+package com.switchboardagent.common;
 
-import org.springframework.stereotype.Component;
+import org.springframework.stereotype.Service;
 
 import java.util.Map;
 
-@Component
-public class OrderStatusTool {
-
-    public static final String NAME = "get_order_status";
+@Service
+public class OrderService {
 
     private static final Map<String, String> ORDERS = Map.of(
             "1042", "Shipped, arriving on December 3",

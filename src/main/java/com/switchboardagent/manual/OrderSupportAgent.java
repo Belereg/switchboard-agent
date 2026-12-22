@@ -1,5 +1,7 @@
 package com.switchboardagent.manual;
 
+import com.switchboardagent.common.AgentDefinition;
+import com.switchboardagent.common.OrderService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -12,25 +14,20 @@ import tools.jackson.databind.node.ObjectNode;
 @Service
 public class OrderSupportAgent {
 
-    private static final String SYSTEM_PROMPT = """
-            You are an order-support agent for an online shop.
-            You help customers with questions about their orders.
-            Answer briefly and politely.
-            """;
     private static final int MAX_TOKENS = 1024;
     static final int MAX_ITERATIONS = 5;
 
     private final AnthropicClient anthropicClient;
-    private final OrderStatusTool orderStatusTool;
+    private final OrderService orderService;
     private final JsonMapper jsonMapper;
     private final String model;
 
     public OrderSupportAgent(AnthropicClient anthropicClient,
-                             OrderStatusTool orderStatusTool,
+                             OrderService orderService,
                              JsonMapper jsonMapper,
                              @Value("${anthropic.model}") String model) {
         this.anthropicClient = anthropicClient;
-        this.orderStatusTool = orderStatusTool;
+        this.orderService = orderService;
         this.jsonMapper = jsonMapper;
         this.model = model;
     }
@@ -80,7 +77,7 @@ public class OrderSupportAgent {
         JsonNode input = toolUse.path("input");
         log.info("Running tool {} with input {}", name, input);
 
-        if (!OrderStatusTool.NAME.equals(name)) {
+        if (!AgentDefinition.ORDER_STATUS_TOOL_NAME.equals(name)) {
             return toolResult(toolUseId, "Unknown tool: " + name, true);
         }
 
@@ -89,7 +86,7 @@ public class OrderSupportAgent {
             return toolResult(toolUseId, "Missing or invalid 'order_id': expected a non-empty string", true);
         }
 
-        return toolResult(toolUseId, orderStatusTool.getOrderStatus(orderId.asString()), false);
+        return toolResult(toolUseId, orderService.getOrderStatus(orderId.asString()), false);
     }
 
     private ObjectNode toolResult(String toolUseId, String content, boolean isError) {
@@ -107,7 +104,7 @@ public class OrderSupportAgent {
         ObjectNode request = jsonMapper.createObjectNode();
         request.put("model", model);
         request.put("max_tokens", MAX_TOKENS);
-        request.put("system", SYSTEM_PROMPT);
+        request.put("system", AgentDefinition.SYSTEM_PROMPT);
         request.set("tools", toolDefinitions());
         request.set("messages", messages);
         return jsonMapper.writeValueAsString(request);
@@ -116,14 +113,14 @@ public class OrderSupportAgent {
     private ArrayNode toolDefinitions() {
         ArrayNode tools = jsonMapper.createArrayNode();
         ObjectNode tool = tools.addObject();
-        tool.put("name", OrderStatusTool.NAME);
-        tool.put("description", "Get the current status of a customer's order by its order ID.");
+        tool.put("name", AgentDefinition.ORDER_STATUS_TOOL_NAME);
+        tool.put("description", AgentDefinition.ORDER_STATUS_TOOL_DESCRIPTION);
         ObjectNode inputSchema = tool.putObject("input_schema");
         inputSchema.put("type", "object");
         inputSchema.putObject("properties")
                 .putObject("order_id")
                 .put("type", "string")
-                .put("description", "The order ID, e.g. 1042");
+                .put("description", AgentDefinition.ORDER_ID_DESCRIPTION);
         inputSchema.putArray("required").add("order_id");
         return tools;
     }
