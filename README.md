@@ -5,7 +5,9 @@ An order-support agent with tool calling, written in Java and Spring Boot.
 The same agent is built twice in one app:
 
 1. **By hand** (`manual` package, `POST /chat-manual`): raw calls to the Anthropic Messages API with `RestClient`, JSON built and parsed with Jackson, and the agent loop written explicitly.
-2. **With Spring AI** (`springai` package, `POST /chat`): coming next.
+2. **With Spring AI 2.1** (`springai` package, `POST /chat` and `POST /chat-structured`): `ChatClient`, a `@Tool` method and `SimpleLoggerAdvisor`.
+
+Both use the same system prompt, tool definition and order data, from the `common` package.
 
 The goal is to see exactly what an agent framework does for you, and what it hides.
 
@@ -22,6 +24,34 @@ Error handling:
 - Anthropic HTTP or connection errors: `502 Bad Gateway`.
 - Iteration limit reached: `500` with a problem detail.
 - Empty message: `400 Bad Request`.
+
+## How the Spring AI agent works
+
+- `OrderTools.getOrderStatus` is annotated with `@Tool`. Spring AI generates the tool schema from the method signature.
+- `ChatClient` is built with the system prompt, the tool and `SimpleLoggerAdvisor`. `POST /chat` is a single call: `prompt().user(message).call().content()`.
+- `POST /chat-structured` ends with `.entity(OrderStatusAnswer.class)` instead of `.content()`. The JSON schema of the record is sent to Anthropic as a native structured output, so the final answer is a typed Java object instead of free text.
+
+## Raw API vs. Spring AI
+
+| | Manual (`manual`) | Spring AI (`springai`) |
+|---|---|---|
+| Lines of code (without blank lines and imports) | 185 | 32 |
+| HTTP client, headers, API version | written by hand | auto-configured from `spring.ai.anthropic.*` |
+| Tool schema | JSON built by hand | generated from `@Tool` and `@ToolParam` |
+| Agent loop | explicit `while stop_reason == tool_use` | internal to the framework |
+| Loop limit | 5 iterations, chosen in code | `spring.ai.tools.limits.*`: 150 tool calls in total and 40 per tool by default |
+| Tool errors | `tool_result` with `is_error: true`, written by hand | sent back to the model by default (`spring.ai.tools.throw-exception-on-error=false`) |
+| Anthropic HTTP errors | mapped to `502` | retried by the Anthropic SDK (`spring.ai.anthropic.max-retries`), then a default `500` |
+| Logging | raw request and response JSON | `SimpleLoggerAdvisor`: Spring AI's request and response objects, not the HTTP body |
+| Structured output | not implemented | one call: `.entity(Record.class)` |
+
+**What was gained:** about 6x less code, schema generation from plain Java, retries, tool-call limits, and structured output nearly for free. Switching to another provider is mostly a dependency and properties change.
+
+**What was lost:**
+- **Visibility:** the loop and the exact JSON on the wire are hidden. When the model does something unexpected, you read framework logs and source code instead of your own.
+- **Control:** limits and error behaviour come from framework defaults and properties. The defaults are far more permissive than the manual version (150 tool calls vs. 5 iterations), and the cost of a runaway loop grows with them.
+
+**Takeaway:** Spring AI is the right choice for production code, but only after building the loop once by hand. Without that, the framework defaults are just magic numbers.
 
 ## Running it
 
@@ -42,6 +72,15 @@ curl -X POST http://localhost:8080/chat-manual \
 {"answer": "Order 1042 has shipped and is arriving on December 3."}
 ```
 
+The same request works on `/chat`. `/chat-structured` returns:
+
+```json
+{
+  "orders": [{"orderId": "1042", "status": "Shipped, arriving on December 3"}],
+  "message": "Your order is on its way."
+}
+```
+
 Sample orders: `1042` (shipped), `1043` (processing), `1044` (delivered).
 
 ## Tests
@@ -50,4 +89,4 @@ Sample orders: `1042` (shipped), `1043` (processing), `1044` (delivered).
 ./mvnw test
 ```
 
-The tests cover tool dispatch by name, the tool_use to end_turn round trip, and the iteration limit.
+The tests cover the manual agent: tool dispatch by name, the tool_use to end_turn round trip, and the iteration limit.
