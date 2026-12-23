@@ -23,7 +23,7 @@ Error handling:
 - Unknown tool or invalid tool arguments: returned to the LLM as a `tool_result` with `is_error: true`.
 - Anthropic HTTP or connection errors: `502 Bad Gateway`.
 - Iteration limit reached: `500` with a problem detail.
-- Empty message: `400 Bad Request`.
+  - Empty message: `400 Bad Request` (validated in `ChatRequest`, shared by all endpoints).
 
 ## How the Spring AI agent works
 
@@ -38,10 +38,10 @@ Error handling:
 | Lines of code (without blank lines and imports) | 185 | 32 |
 | HTTP client, headers, API version | written by hand | auto-configured from `spring.ai.anthropic.*` |
 | Tool schema | JSON built by hand | generated from `@Tool` and `@ToolParam` |
-| Agent loop | explicit `while stop_reason == tool_use` | internal to the framework |
+| Agent loop | explicit loop that continues while `stop_reason` is `tool_use` | internal to the framework |
 | Loop limit | 5 iterations, chosen in code | `spring.ai.tools.limits.*`: 150 tool calls in total and 40 per tool by default |
 | Tool errors | `tool_result` with `is_error: true`, written by hand | sent back to the model by default (`spring.ai.tools.throw-exception-on-error=false`) |
-| Anthropic HTTP errors | mapped to `502` | retried by the Anthropic SDK (`spring.ai.anthropic.max-retries`), then a default `500` |
+| Anthropic HTTP errors | mapped to `502`, no retries | the Anthropic SDK retries 2 times on 408, 409, 429, 5xx and connection errors (`spring.ai.anthropic.max-retries`), then a default `500` |
 | Logging | raw request and response JSON | `SimpleLoggerAdvisor`: Spring AI's request and response objects, not the HTTP body |
 | Structured output | not implemented | one call: `.entity(Record.class)` |
 
@@ -60,6 +60,13 @@ Requirements: Java 25 and an Anthropic API key.
 ```bash
 export ANTHROPIC_API_KEY=your-key
 ./mvnw spring-boot:run
+```
+
+On Windows (PowerShell):
+
+```powershell
+$env:ANTHROPIC_API_KEY="your-key"
+.\mvnw.cmd spring-boot:run
 ```
 
 ```bash
@@ -89,4 +96,5 @@ Sample orders: `1042` (shipped), `1043` (processing), `1044` (delivered).
 ./mvnw test
 ```
 
-The tests cover the manual agent: tool dispatch by name, the tool_use to end_turn round trip, and the iteration limit.
+- Manual agent: tool dispatch by name, the tool_use to end_turn round trip, and the iteration limit.
+- Spring AI: the `@Tool` method is exposed as `get_order_status` with a generated input schema, and it can be called.
