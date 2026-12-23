@@ -30,4 +30,12 @@ public class SpringAiChatController {
                 .content();
         return new ChatResponse(answer);
     }
+
+    @PostMapping("/chat-structured")
+    public OrderStatusAnswer chatStructured(@RequestBody ChatRequest request) {
+        return chatClient.prompt()
+                .user(request.message())
+                .call()
+                .entity(OrderStatusAnswer.class, ChatClient.EntityParamSpec::useProviderStructuredOutput);
+    }
 }
