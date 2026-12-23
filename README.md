@@ -23,11 +23,11 @@ Error handling:
 - Unknown tool or invalid tool arguments: returned to the LLM as a `tool_result` with `is_error: true`.
 - Anthropic HTTP or connection errors: `502 Bad Gateway`.
 - Iteration limit reached: `500` with a problem detail.
-  - Empty message: `400 Bad Request` (validated in `ChatRequest`, shared by all endpoints).
+- Empty message: `400 Bad Request` (validated in `ChatRequest`, shared by all endpoints).
 
 ## How the Spring AI agent works
 
-- `OrderTools.getOrderStatus` is annotated with `@Tool`. Spring AI generates the tool schema from the method signature.
+- `OrderTools.getOrderStatus` is annotated with `@Tool`. Spring AI generates the tool schema from the method signature, so the parameter name comes from the Java parameter (`orderId`). The manual tool definition uses the same name, so both send an identical schema.
 - `ChatClient` is built with the system prompt, the tool and `SimpleLoggerAdvisor`. `POST /chat` is a single call: `prompt().user(message).call().content()`.
 - `POST /chat-structured` ends with `.entity(OrderStatusAnswer.class)` instead of `.content()`. The JSON schema of the record is sent to Anthropic as a native structured output, so the final answer is a typed Java object instead of free text.
 
@@ -97,4 +97,5 @@ Sample orders: `1042` (shipped), `1043` (processing), `1044` (delivered).
 ```
 
 - Manual agent: tool dispatch by name, the tool_use to end_turn round trip, and the iteration limit.
+- Validation: an empty message is rejected with `400` before reaching the agent.
 - Spring AI: the `@Tool` method is exposed as `get_order_status` with a generated input schema, and it can be called.
