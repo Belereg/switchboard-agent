@@ -81,9 +81,9 @@ public class OrderSupportAgent {
             return toolResult(toolUseId, "Unknown tool: " + name, true);
         }
 
-        JsonNode orderId = input.path("order_id");
+        JsonNode orderId = input.path(AgentDefinition.ORDER_ID_PARAM);
         if (!orderId.isString() || orderId.asString().isBlank()) {
-            return toolResult(toolUseId, "Missing or invalid 'order_id': expected a non-empty string", true);
+            return toolResult(toolUseId, "Missing or invalid '" + AgentDefinition.ORDER_ID_PARAM + "': expected a non-empty string", true);
         }
 
         return toolResult(toolUseId, orderService.getOrderStatus(orderId.asString()), false);
@@ -118,10 +118,10 @@ public class OrderSupportAgent {
         ObjectNode inputSchema = tool.putObject("input_schema");
         inputSchema.put("type", "object");
         inputSchema.putObject("properties")
-                .putObject("order_id")
+                .putObject(AgentDefinition.ORDER_ID_PARAM)
                 .put("type", "string")
                 .put("description", AgentDefinition.ORDER_ID_DESCRIPTION);
-        inputSchema.putArray("required").add("order_id");
+        inputSchema.putArray("required").add(AgentDefinition.ORDER_ID_PARAM);
         return tools;
     }
 

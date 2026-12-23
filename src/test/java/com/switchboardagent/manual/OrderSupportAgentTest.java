@@ -22,7 +22,7 @@ class OrderSupportAgentTest {
             {
               "stop_reason": "tool_use",
               "content": [
-                {"type": "tool_use", "id": "toolu_1", "name": "get_order_status", "input": {"order_id": "1042"}}
+                {"type": "tool_use", "id": "toolu_1", "name": "get_order_status", "input": {"orderId": "1042"}}
               ]
             }
             """;
@@ -48,16 +48,16 @@ class OrderSupportAgentTest {
 
     @Test
     void runToolDispatchesByName() {
-        ObjectNode known = agent.runTool(toolUse("get_order_status", "{\"order_id\": \"1042\"}"));
+        ObjectNode known = agent.runTool(toolUse("get_order_status", "{\"orderId\": \"1042\"}"));
         assertThat(known.path("tool_use_id").asString()).isEqualTo("toolu_1");
         assertThat(known.path("content").asString()).isEqualTo("Shipped, arriving on December 3");
         assertThat(known.has("is_error")).isFalse();
 
-        ObjectNode unknown = agent.runTool(toolUse("cancel_order", "{\"order_id\": \"1042\"}"));
+        ObjectNode unknown = agent.runTool(toolUse("cancel_order", "{\"orderId\": \"1042\"}"));
         assertThat(unknown.path("content").asString()).isEqualTo("Unknown tool: cancel_order");
         assertThat(unknown.path("is_error").asBoolean()).isTrue();
 
-        ObjectNode badArgs = agent.runTool(toolUse("get_order_status", "{\"order_id\": 1042}"));
+        ObjectNode badArgs = agent.runTool(toolUse("get_order_status", "{\"orderId\": 1042}"));
         assertThat(badArgs.path("is_error").asBoolean()).isTrue();
     }
 
